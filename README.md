@@ -1,45 +1,106 @@
-# ShubhVivah — All-India Multi-Community Matrimony App
+# ShubhVivah — All-India Matrimony Platform
 
-A mobile-first, Shaadi.com-style matrimony MVP built with **Angular 19 (standalone + signals)**, **Tailwind CSS**, **PWA**, **Capacitor (Android)**, and **Supabase (Auth + PostgreSQL + RLS + Storage + Realtime)**.
+<p align="center">
+  <strong>A modern, privacy-first matrimony application built for all Indian communities.</strong><br/>
+  One codebase powering <strong>Web</strong>, <strong>Installable PWA</strong>, and <strong>Native Android APK</strong>.
+</p>
 
-Works on **Web, PWA, and Android APK** from one codebase!
+<p align="center">
+  <img src="https://img.shields.io/badge/Angular-19-DD0031?style=flat-square&logo=angular&logoColor=white" alt="Angular 19" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Capacitor-7_Android-119EFF?style=flat-square&logo=capacitor&logoColor=white" alt="Capacitor Android" />
+  <img src="https://img.shields.io/badge/Supabase-Auth_·_DB_·_Storage_·_Realtime-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+  <img src="https://img.shields.io/badge/CI-GitHub_Actions_APK-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions" />
+</p>
 
-## Key Features
+---
 
-- **All-India / All-Communities:** Supports all major religions, communities, mother tongues, and all Indian states/UTs + NRI.
-- **Privacy-First Architecture:** Phone & Email live in a separate `profile_contacts` table strictly protected by Row Level Security — unlocked ONLY for mutually accepted (non-blocked) matches!
-- **4-Step Onboarding Wizard:** Basic & community details, career & location, family & lifestyle, partner preferences & photo privacy.
-- **Smart Match Score (%):** Calculates compatibility against partner preferences (`Age`, `Religion`, `Community`, `Mother Tongue`, `Location`, `Diet`, `Marital Status`, `Height`, `Income`).
-- **Photo Manager with Auto-Compression:** Client-side compression (~150 KB/photo) so Supabase Free 1 GB Storage holds 6,500+ photos, plus `Visible to All` vs `Accepted Matches Only` privacy!
-- **Interests & Matching Flow:** Send, Accept, Decline, Cancel, Shortlist, and "Who Viewed Me".
-- **Real-Time 1-to-1 Chat:** Instant messaging for accepted matches via Supabase Realtime.
-- **1-Click WhatsApp & Call:** Unlocked on mutual accepted match.
-- **Safety & Admin Moderation:** Block, Report, Hide Profile, and Admin Panel (Verify blue tick, Suspend, Review reports).
+## Highlights
 
-## Setup (3 Minutes)
+- **Inclusive Multi-Community Discovery:** Supports all major religions, communities, mother tongues, and all Indian states/UTs including NRI profiles.
+- **Privacy-by-Design Security:** Public biodata (`profiles`) is strictly decoupled from contact details (`profile_contacts`). PostgreSQL Row Level Security (RLS) ensures phone numbers and emails are **never exposed** unless both users have a mutually accepted, non-blocked match.
+- **Real-Time 1-to-1 Messaging:** Instant chat powered by Supabase Realtime (`postgres_changes`), gated at the database layer to matched participants only.
+- **Smart Compatibility Scoring:** Calculates live percentage match scores across age, height, marital status, religion, community, mother tongue, location, diet, and income preferences.
+- **Optimized Media Pipeline:** Client-side canvas compression optimizes uploaded photos (~150 KB/image) before saving to Supabase Storage, with per-profile visibility controls (`All Members` / `Accepted Matches Only`).
+- **Safety & Moderation Suite:** Built-in profile verification badges (`is_verified` trigger-protected), user blocking (atomically revokes interests & shortlists), abuse reporting, profile hide toggle, and an Admin moderation dashboard.
+- **Mobile-First Cross-Platform:** Responsive desktop sidebar + mobile bottom navigation, PWA Service Worker support, and automated cloud Android APK builds via GitHub Actions.
 
-1. Create a **new** free Supabase project (e.g. `shubhvivah`) at [supabase.com](https://supabase.com). *(Free plan allows 2 active projects — separate from GymFlow!)*
-2. Open **SQL Editor → New Query**, paste and run [`supabase/schema.sql`](./supabase/schema.sql).
-3. *(For fast testing)* Go to **Authentication → Sign In / Providers → Email** → turn **Confirm email = OFF**.
-4. Go to **Settings → API Keys**, copy your Project URL & Publishable/Anon key, and paste into:
-   - `src/environments/environment.ts`
-   - `src/environments/environment.prod.ts`
-5. *(Optional)* Make yourself Admin via SQL Editor:
-   ```sql
-   insert into public.admins (user_id)
-   select id from auth.users where email = 'YOUR_EMAIL@example.com';
-   ```
+---
 
-## Run Locally (Port 4300 — won't clash with GymFlow's 4200!)
+## Architecture Overview
 
-```powershell
-cd shubhvivah
-npm run start:mobile
+```mermaid
+flowchart LR
+  subgraph Client["Cross-Platform Client (Angular 19 + Signals)"]
+    Web["Web / PWA"]
+    APK["Android App (Capacitor 7)"]
+  end
+
+  subgraph Backend["Supabase Backend (Zero Custom Server)"]
+    Auth["Supabase Auth"]
+    PG["PostgreSQL + Strict RLS"]
+    RT["Realtime (Live Chat)"]
+    Store["Storage (profile-photos)"]
+  end
+
+  Web --> Auth & PG & RT & Store
+  APK --> Auth & PG & RT & Store
 ```
 
-- PC: `http://localhost:4300`
-- Phone (same Wi-Fi): `http://<YOUR_PC_IP>:4300`
+### Database Schema (`supabase/schema.sql`)
+- `profiles` · Public-safe biodata (trigger-protected admin flags)
+- `profile_contacts` · Isolated private phone/email/WhatsApp (mutual-match RLS)
+- `profile_photos` · Storage metadata & privacy visibility
+- `partner_preferences` · Matching criteria for compatibility scoring
+- `interests` · Request/accept/decline workflow with canonical uniqueness
+- `shortlists` · `profile_views` · `blocks` · `reports`
+- `conversations` · `messages` · Realtime-enabled 1-to-1 chat
+- `admins` · Role-gated moderation & verification
 
-## Cloud Android APK Build (GitHub Actions)
+### Atomic RPC Functions (`SECURITY INVOKER`)
+- `send_interest` · Prevents duplicate, self, and blocked requests
+- `respond_interest` · Atomically accepts interest and creates a chat conversation
+- `get_or_create_conversation` · Strictly verifies mutual match before opening chat
+- `record_profile_view` · Upserts latest visit timestamp
+- `block_user` · Blocks user and cleans up active interests/shortlists atomically
 
-Push `shubhvivah` to a new GitHub repo (e.g. `shubhvivah-app`). `.github/workflows/build-apk.yml` automatically builds and uploads **`shubhvivah-android-apk`** (`app-debug.apk`) in ~2 minutes — no Android Studio required!
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Angular 19 (Standalone Components, Signals, Lazy Routes), TypeScript |
+| Styling | Tailwind CSS 3.4 (Mobile-first, custom rose-crimson & gold design system) |
+| Offline / Install | Angular Service Worker (PWA Manifest & Caching) |
+| Mobile Runtime | Capacitor 7 (Android WebView, custom launcher icons & splash screens) |
+| Backend | Supabase (PostgreSQL, Row Level Security, Auth, Storage, Realtime) |
+| CI/CD | GitHub Actions (automated Android APK builds) |
+
+---
+
+## Local Development
+
+```bash
+npm install
+npm run start:mobile   # Starts dev server on http://0.0.0.0:4300
+```
+
+Configure your Supabase credentials in `src/environments/environment.ts` and `src/environments/environment.prod.ts`, then run `supabase/schema.sql` in your Supabase SQL Editor.
+
+```bash
+npm run build          # Production build + PWA service worker
+npm run cap:sync       # Sync compiled assets to Capacitor Android project
+```
+
+---
+
+## Cloud Android APK Build
+
+Every push to `main` triggers [`.github/workflows/build-apk.yml`](./.github/workflows/build-apk.yml), which builds a production Angular bundle, syncs Capacitor Android, compiles `app-debug.apk` with Gradle + Java 21, and uploads it as a downloadable artifact (`shubhvivah-android-apk`).
+
+---
+
+## Author
+
+Built by **Sonu Jha** — [GitHub](https://github.com/sonujhag)
