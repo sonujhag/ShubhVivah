@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ShubhVivah</string>
+    <string name="title_activity_main">ShubhVivah</string>
+    <string name="package_name">com.shubhvivah.app</string>
+    <string name="custom_url_scheme">com.shubhvivah.app</string>
+</resources>
